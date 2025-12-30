@@ -71,19 +71,39 @@ IUPAC_CODES = {
 VALID_BASES = set(IUPAC_CODES.keys())
 
 
-def bases_match(base1: str, base2: str) -> bool:
+def bases_match(ref_base: str, oligo_base: str) -> bool:
     """
     Check if two bases match, considering IUPAC ambiguity codes.
     
+    Uses asymmetric matching rules:
+    - 'N' in the reference sequence is NEVER a match (unknown base in reference
+      should not be counted as compatible)
+    - 'N' in the oligo sequence matches ANY valid base (oligo wildcards match
+      everything)
+    
     Args:
-        base1: First base (single character)
-        base2: Second base (single character)
+        ref_base: Base from the reference/target sequence (first argument)
+        oligo_base: Base from the oligo/query sequence (second argument)
         
     Returns:
-        True if bases are compatible (have overlapping possibilities)
+        True if bases are compatible (have overlapping possibilities),
+        with special handling for N as described above
     """
-    set1 = IUPAC_CODES.get(base1.upper(), set())
-    set2 = IUPAC_CODES.get(base2.upper(), set())
+    ref_base = ref_base.upper()
+    oligo_base = oligo_base.upper()
+    
+    # Rule 1: N in reference is NEVER a match
+    if ref_base == 'N':
+        return False
+    
+    # Rule 2: N in oligo matches any valid base in reference
+    if oligo_base == 'N':
+        # Return True if ref_base is a valid nucleotide
+        return ref_base in IUPAC_CODES
+    
+    # Standard IUPAC matching for all other cases
+    set1 = IUPAC_CODES.get(ref_base, set())
+    set2 = IUPAC_CODES.get(oligo_base, set())
     return bool(set1 & set2)
 
 
